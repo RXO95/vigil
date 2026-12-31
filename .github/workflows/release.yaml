@@ -23,7 +23,7 @@ jobs:
         working-directory: app
       - id: version
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
-      # arm64 is for the Mac mini, amd64 for most cloud servers.
+      # arm64 is for the Oracle server, amd64 for CI and most other servers.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build for scanning

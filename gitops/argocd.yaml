@@ -1,0 +1,15 @@
+# k3s installs a Helm chart when it sees this, so the server needs no Helm.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: argocd
+  namespace: kube-system
+spec:
+  repo: https://argoproj.github.io/argo-helm
+  chart: argo-cd
+  version: 10.21.2
+  targetNamespace: argocd
+  valuesContent: |
+    # Single sign-on and notifications are not used here.
+    dex: { enabled: false }
+    notifications: { enabled: false }

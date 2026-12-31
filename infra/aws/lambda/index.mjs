@@ -1,5 +1,5 @@
-// Runs outside the home network, because a cluster cannot report its own
-// power cut. Throwing marks the run as failed, and CloudWatch does the rest.
+// Runs on a different cloud, because a server cannot report its own
+// failure. Throwing marks the run as failed, and CloudWatch does the rest.
 
 export async function check(url, fetchImpl = fetch) {
   try {

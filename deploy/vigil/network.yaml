@@ -1,7 +1,7 @@
 # Only the tunnel and the traffic generator may reach the page, and only
 # Prometheus may read metrics. Outbound: DNS, Prometheus and the public
 # internet. Private ranges are blocked, so a compromised pod cannot reach
-# other devices on the home network.
+# other machines or the cloud's metadata service (169.254.169.254).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

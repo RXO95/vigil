@@ -31,12 +31,14 @@ jobs:
           docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-            rendered.yaml gitops/root.yaml gitops/apps gitops/cloudflared
+            rendered.yaml gitops/root.yaml gitops/argocd.yaml gitops/apps gitops/cloudflared
 
   terraform:
     runs-on: ubuntu-latest
+    strategy:
+      matrix: { cloud: [aws, oracle] }
     defaults:
-      run: { working-directory: infra/aws }
+      run: { working-directory: "infra/${{ matrix.cloud }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -44,6 +46,19 @@ jobs:
       - run: terraform fmt -check
       - run: terraform init -backend=false
       - run: terraform validate
+
+  # Builds the real server setup on an Arm machine like Oracle's, then lets
+  # Argo CD install everything from the main branch.
+  server:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo ./scripts/server-setup.sh
+      - run: ./scripts/bootstrap.sh
+      - run: ./scripts/check.sh
+      - name: Running the setup again must be harmless
+        run: sudo ./scripts/server-setup.sh && ./scripts/bootstrap.sh && ./scripts/check.sh
 
   # A real cluster, a real good release and a real bad one.
   canary:
