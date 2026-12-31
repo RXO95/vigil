@@ -27,13 +27,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check every manifest against its schema
         run: |
-          mkdir out
-          kubectl kustomize deploy/vigil > out/vigil.yaml
-          cp gitops/root.yaml gitops/apps/*.yaml gitops/cloudflared/*.yaml out/
-          docker run --rm -v "$PWD/out:/out" ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary \
+          kubectl kustomize deploy/vigil > rendered.yaml
+          docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-            /out
+            rendered.yaml gitops/root.yaml gitops/apps gitops/cloudflared
 
   terraform:
     runs-on: ubuntu-latest

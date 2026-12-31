@@ -1,7 +1,9 @@
 FROM node:24-alpine
-# npm is not needed at runtime. Removing it removes most of the packages
-# that image scanners complain about.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
+# Alpine often fixes a flaw before the Node image is rebuilt, so upgrade first.
+# npm and yarn are not needed at runtime, and removing them leaves less to attack.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+    /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY package.json ./
 COPY src ./src
