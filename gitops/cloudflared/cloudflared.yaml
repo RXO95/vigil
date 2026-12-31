@@ -1,5 +1,5 @@
-# An outbound-only connection to Cloudflare. The home router needs no open
-# ports and the home IP address stays private.
+# An outbound-only connection to Cloudflare. The server needs no open web
+# ports and its address stays private.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

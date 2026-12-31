@@ -4,7 +4,7 @@ variable "region" {
 }
 
 variable "urls" {
-  description = "Sites to check from outside the home network."
+  description = "Sites to check from outside the server."
   type        = list(string)
   default     = ["https://status.inrcade.in/", "https://inrcade.in/"]
 }
