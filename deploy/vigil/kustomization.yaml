@@ -12,7 +12,7 @@ resources:
 images:
   # The release workflow rewrites newTag. That commit is the deployment.
   - name: ghcr.io/rxo95/vigil
-    newTag: unreleased
+    newTag: b4e7363d1b9a
 configMapGenerator:
   - name: vigil-dashboard
     files: [dashboard.json]
