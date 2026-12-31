@@ -1,0 +1,36 @@
+# The rule that decides whether a release lives. It looks only at pods running
+# the new version. No data counts as a failure: no evidence, no promotion.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: error-rate
+      initialDelay: 75s
+      interval: 15s
+      count: 5
+      failureLimit: 1
+      successCondition: len(result) > 0 && result[0] < 0.05
+      provider:
+        prometheus:
+          address: http://kps-prometheus.monitoring.svc:9090
+          query: |
+            sum(rate(vigil_http_requests_total{namespace="vigil",rollouts_pod_template_hash="{{args.canary-hash}}",code="5xx"}[1m]))
+            /
+            sum(rate(vigil_http_requests_total{namespace="vigil",rollouts_pod_template_hash="{{args.canary-hash}}"}[1m]))
+    - name: latency-p95
+      initialDelay: 75s
+      interval: 15s
+      count: 5
+      failureLimit: 1
+      successCondition: len(result) > 0 && result[0] < 0.25
+      provider:
+        prometheus:
+          address: http://kps-prometheus.monitoring.svc:9090
+          query: |
+            histogram_quantile(0.95, sum by (le) (
+              rate(vigil_http_request_duration_seconds_bucket{namespace="vigil",rollouts_pod_template_hash="{{args.canary-hash}}"}[1m])
+            ))

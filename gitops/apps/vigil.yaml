@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vigil
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/RXO95/vigil
+    targetRevision: main
+    path: deploy/vigil
+  destination: { server: https://kubernetes.default.svc, namespace: vigil }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [SkipDryRunOnMissingResource=true]
+    # On a new cluster the Rollout and PodMonitor types do not exist until the
+    # other apps finish installing, so keep trying.
+    retry:
+      limit: 20
+      backoff: { duration: 15s, factor: 2, maxDuration: 3m }

@@ -1,0 +1,8 @@
+node_modules/
+.terraform/
+*.tfstate*
+*.tfvars
+!example.tfvars
+*.zip
+.DS_Store
+.env

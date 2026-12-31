@@ -1,0 +1,26 @@
+# Used by Argo CD on the real cluster and by the end-to-end test in CI.
+fullnameOverride: kps
+prometheus:
+  prometheusSpec:
+    retention: 30d
+    # Pick up monitors and rules from every namespace, not just this chart's.
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 512Mi }
+      limits: { memory: 1Gi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 10Gi } }
+grafana:
+  # Created by scripts/bootstrap.sh, so no password is stored in Git.
+  admin: { existingSecret: grafana-admin, userKey: admin-user, passwordKey: admin-password }
+  defaultDashboardsEnabled: false
+# k3s runs these inside one process, so there is nothing to scrape.
+kubeControllerManager: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeProxy: { enabled: false }
+kubeScheduler: { enabled: false }

@@ -1,0 +1,57 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: vigil
+spec:
+  selector:
+    matchLabels: { app: vigil, component: web }
+  # Copies the version hash onto every metric. Without it the old and new
+  # versions could not be told apart.
+  podTargetLabels: [rollouts-pod-template-hash]
+  podMetricsEndpoints:
+    - { port: metrics, interval: 15s }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vigil
+spec:
+  groups:
+    - name: vigil
+      rules:
+        - alert: SiteDown
+          # max: only alert when every pod agrees the site is unreachable.
+          expr: max by (target) (vigil_target_up) == 0
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.target }} has been unreachable for 5 minutes"
+        - alert: PricesLate
+          # The site is up, but a store has stopped updating.
+          expr: |
+            time() - max by (store) (vigil_prices_checked_timestamp_seconds)
+              > max by (store) (vigil_prices_max_age_seconds)
+          for: 30m
+          labels: { severity: warning }
+          annotations:
+            summary: "INRcade's newest {{ $labels.store }} price is {{ $value | humanizeDuration }} old"
+        - alert: PricesUnknown
+          expr: absent(vigil_prices_checked_timestamp_seconds)
+          for: 1h
+          labels: { severity: warning }
+          annotations:
+            summary: "Vigil has not been able to read INRcade's prices for an hour"
+        - alert: VigilErrors
+          expr: |
+            sum(rate(vigil_http_requests_total{code="5xx"}[5m]))
+              / sum(rate(vigil_http_requests_total[5m])) > 0.05
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "More than 5% of status page requests are failing"
+        - alert: VigilMissing
+          expr: absent(vigil_build_info)
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Prometheus sees no running Vigil pods"

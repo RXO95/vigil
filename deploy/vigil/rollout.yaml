@@ -1,0 +1,74 @@
+# A Rollout is a Deployment that can release gradually and undo itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: vigil
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: vigil, component: web }
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        # One pod in four gets the new version, so about 25% of requests.
+        - setWeight: 25
+        # Measure it. Failure stops the release and restores the old version.
+        - analysis:
+            templates:
+              - templateName: canary-health
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+  template:
+    metadata:
+      labels: { app: vigil, component: web }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: vigil
+          image: ghcr.io/rxo95/vigil
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: metrics, containerPort: 9090 }
+          env:
+            - name: TARGETS
+              value: "INRcade=https://inrcade.in"
+            - name: CHECK_INTERVAL_SECONDS
+              value: "120"
+            - name: PRICES_URL
+              value: https://inrcade.in/api/catalog
+            # Steam runs every 30 minutes. GOG and Microsoft look up only a few
+            # games at a time. Epic relies on GitHub's scheduler, which has left
+            # gaps of 26 hours.
+            - name: PRICES_MAX_AGE_HOURS
+              value: "steam=3,gog=12,microsoft=12,epic=36"
+            # To demo a bad release, set this to "0.5" and push.
+            - name: FAULT_RATE
+              value: "0"
+            - name: PROMETHEUS_URL
+              value: http://kps-prometheus.monitoring.svc:9090
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            # Reading the 3.5 MB catalogue takes a pod to about 115 MB.
+            requests: { cpu: 20m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

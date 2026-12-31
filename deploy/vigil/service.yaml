@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: vigil
+spec:
+  selector: { app: vigil, component: web }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+# Node maintenance may take pods away, but never more than two at once.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vigil
+spec:
+  maxUnavailable: 2
+  selector:
+    matchLabels: { app: vigil, component: web }

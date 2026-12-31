@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: vigil
+resources:
+  - namespace.yaml
+  - rollout.yaml
+  - analysis.yaml
+  - service.yaml
+  - traffic.yaml
+  - monitoring.yaml
+  - network.yaml
+images:
+  # The release workflow rewrites newTag. That commit is the deployment.
+  - name: ghcr.io/rxo95/vigil
+    newTag: unreleased
+configMapGenerator:
+  - name: vigil-dashboard
+    files: [dashboard.json]
+    options:
+      disableNameSuffixHash: true
+      labels: { grafana_dashboard: "1" }

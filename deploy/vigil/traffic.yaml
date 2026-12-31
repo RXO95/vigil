@@ -1,0 +1,32 @@
+# Steady requests, so a canary can be judged even when nobody is visiting.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vigil-traffic
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: vigil, component: traffic }
+  template:
+    metadata:
+      labels: { app: vigil, component: traffic }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: traffic
+          image: ghcr.io/rxo95/vigil
+          command: [node, src/traffic.js]
+          env:
+            - { name: TRAFFIC_URL, value: "http://vigil.vigil.svc/" }
+            - { name: TRAFFIC_RPS, value: "5" }
+          resources:
+            requests: { cpu: 10m, memory: 48Mi }
+            limits: { memory: 96Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
