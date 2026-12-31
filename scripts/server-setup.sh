@@ -34,7 +34,19 @@ curl -fsSL --retry 5 --retry-all-errors "https://raw.githubusercontent.com/k3s-i
 INSTALL_K3S_VERSION=$version sh /tmp/k3s-install.sh
 rm /tmp/k3s-install.sh
 
+# The service reports started before the cluster can be used.
+tries=0
+until k3s kubectl wait node --all --for=condition=Ready --timeout=5s && k3s kubectl get crd helmcharts.helm.cattle.io; do
+  (( ++tries < 60 )) || { echo "k3s did not become ready. Look at: journalctl -u k3s" >&2; exit 1; }
+  sleep 2
+done
+
 home=$(getent passwd "$login" | cut -d: -f6)
+# So any kubectl finds the cluster, not only the one that comes with k3s.
+if [[ ! -e $home/.kube/config ]]; then
+  sudo -u "$login" mkdir -p "$home/.kube"
+  sudo -u "$login" ln -s /etc/rancher/k3s/k3s.yaml "$home/.kube/config"
+fi
 if [[ ! -d $home/vigil ]]; then
   sudo -u "$login" git clone -q https://github.com/RXO95/vigil "$home/vigil"
 fi
